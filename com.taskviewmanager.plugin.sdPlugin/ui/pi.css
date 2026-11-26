@@ -1,0 +1,86 @@
+/* Property inspector styles, close to Stream Deck's own look. */
+:root {
+	--bg: #2d2d2d;
+	--field: #3d3d3d;
+	--field-hover: #474747;
+	--border: #4a4a4a;
+	--text: #d8d8d8;
+	--muted: #969696;
+	--accent: #3b82f6;
+	--danger: #ef4444;
+	color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+	margin: 0;
+	padding: 4px 12px 12px 0;
+	background: var(--bg);
+	color: var(--text);
+	font: 9pt "Segoe UI", -apple-system, Arial, sans-serif;
+	-webkit-user-select: none;
+	user-select: none;
+}
+.item { display: flex; align-items: flex-start; margin: 6px 0; min-height: 26px; }
+.item > label.name { flex: 0 0 100px; padding: 6px 10px 0 0; text-align: right; color: var(--text); }
+.item > .value { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+select, input[type="text"] {
+	width: 100%;
+	height: 26px;
+	padding: 0 8px;
+	border: 0;
+	border-radius: 3px;
+	background: var(--field);
+	color: var(--text);
+	font: inherit;
+	outline: none;
+}
+select:hover, input[type="text"]:hover { background: var(--field-hover); }
+input[type="text"]:focus, select:focus { box-shadow: 0 0 0 1px var(--accent); }
+input[type="range"] { width: 100%; accent-color: var(--accent); margin: 6px 0 0; }
+.check { display: flex; align-items: center; gap: 6px; padding-top: 5px; cursor: pointer; }
+.check input { margin: 0; accent-color: var(--accent); }
+.row { display: flex; gap: 6px; align-items: center; }
+.row > select { flex: 1 1 auto; min-width: 0; }
+button, .button {
+	flex: 0 0 auto;
+	height: 26px;
+	padding: 0 10px;
+	border: 0;
+	border-radius: 3px;
+	background: var(--field);
+	color: var(--text);
+	font: inherit;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	white-space: nowrap;
+}
+button:hover, .button:hover { background: var(--field-hover); }
+.button input[type="file"] { display: none; }
+.note { color: var(--muted); margin: 2px 0 8px 100px; line-height: 1.45; }
+.hint { color: var(--muted); font-size: 8pt; }
+h4 {
+	margin: 16px 0 4px 100px;
+	color: var(--muted);
+	font-size: 8pt;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+.list { display: flex; flex-direction: column; gap: 2px; }
+.list .empty { color: var(--muted); padding: 4px 0; }
+.entry {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 4px 4px 8px;
+	border-radius: 3px;
+	background: #353535;
+}
+.entry .text { flex: 1 1 auto; min-width: 0; }
+.entry .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry .sub { color: var(--muted); font-size: 8pt; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry button { height: 20px; padding: 0 7px; background: transparent; color: var(--muted); }
+.entry button:hover { background: var(--field-hover); color: var(--danger); }
+.current { padding: 6px 8px; border-radius: 3px; background: #353535; }
+.current.none { color: var(--muted); }

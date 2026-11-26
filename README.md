@@ -9,11 +9,10 @@ A free Stream Deck plugin that puts your taskbar on your Stream Deck. Every open
 | Action | What it does |
 | --- | --- |
 | **Open App** | Shows one open app. Place it on as many keys as you like: the keys fill with your open apps in taskbar order, row by row. Tap to bring the app to the front (restoring it if minimised). Tap again to minimise it, or to cycle through its windows when it has several. Hold to close it. The focused app has a blue ring, apps that flash in the taskbar pulse orange, and a badge shows the window count. |
-| **Pinned App** | Always shows the same app. Launches it when it is closed, behaves like Open App when it is running. Tap an empty Pinned App key to pin the app you were just using, or pick an `.exe` in the key settings. |
-| **Close All** | Hold to close every open app. Apps still ask to save unsaved work. Stream Deck, hidden apps and your "Keep open" list are never closed, and you can keep the app you are using open. |
+| **Pinned App** | Always shows the same app. Launches it when it is closed, behaves like Open App when it is running. Choose the app from a dropdown of your open apps and windows, browse for an `.exe`, or tap an empty Pinned App key to pin the app you were just using. |
 | **Next Page** | When there are more apps than Open App keys, tap for the next page and hold to go back. |
 
-Shared settings (in any Open App, Pinned App or Close All key): show app names, hold duration, hide apps that already have a Pinned App key, and a list of apps to hide.
+Shared settings (in any Open App or Pinned App key): show app names, hold duration, hide apps that already have a Pinned App key, and a **blacklist** of apps that never appear on Open App keys. Add apps to the blacklist from a dropdown of your open apps and windows, or browse for an `.exe`; remove them with one click. Stream Deck itself is always hidden.
 
 ## Requirements
 
@@ -34,12 +33,12 @@ See [`src/helper/protocol.ts`](src/helper/protocol.ts) for the full protocol.
 src/
   plugin.ts              entry point, registers actions
   runtime.ts             shared state: helper process, desktop model, icons, paging, rendering
-  actions/               Open App, Pinned App, Close All, Next Page
+  actions/               Open App, Pinned App, Next Page
   model/                 pure logic (grouping, tap behaviour, slots, settings), unit-tested
   render/key-image.ts    SVG key images
   helper/                helper process client and protocol types
 native/windows/TaskviewHelper/   C# window helper
-com.taskviewmanager.plugin.sdPlugin/   the plugin bundle (manifest, images, property inspectors)
+com.taskviewmanager.plugin.sdPlugin/   the plugin bundle (manifest, images, settings panels in ui/)
 ```
 
 ## Development
@@ -67,7 +66,6 @@ Logs are in `com.taskviewmanager.plugin.sdPlugin/logs/`.
 - Only windows on the current virtual desktop are shown, like the default taskbar.
 - Store apps can only be pinned with a `shell:AppsFolder\<AppID>` path and are not detected as running by Pinned App.
 - Apps running as administrator cannot be switched to or closed from a non-elevated Stream Deck (a Windows security rule).
-- The property inspectors load [sdpi-components](https://sdpi-components.dev) from its CDN.
 
 ## Privacy
 

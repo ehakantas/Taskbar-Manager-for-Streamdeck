@@ -3,39 +3,75 @@
 	<head>
 		<meta charset="utf-8" />
 		<title>Pinned App Settings</title>
-		<script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
-		<style>
-			.note { color: #9a9a9a; font-size: 9pt; margin: 4px 0 8px 112px; line-height: 1.4; }
-			h4 { color: #d8d8d8; font-size: 9pt; margin: 12px 0 4px 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
-		</style>
+		<link rel="stylesheet" href="pi.css" />
+		<script src="pi.js"></script>
 	</head>
 	<body>
-		<sdpi-item label="App">
-			<sdpi-file setting="path" accept=".exe,.lnk,.bat,.cmd"></sdpi-file>
-		</sdpi-item>
-		<sdpi-item label="Or path">
-			<sdpi-textfield setting="path" placeholder="C:\Program Files\App\app.exe"></sdpi-textfield>
-		</sdpi-item>
-		<sdpi-item label="Arguments">
-			<sdpi-textfield setting="args" placeholder="Optional"></sdpi-textfield>
-		</sdpi-item>
-		<sdpi-item label="Label">
-			<sdpi-textfield setting="label" placeholder="App name"></sdpi-textfield>
-		</sdpi-item>
-		<p class="note">Tip: tap an empty Pinned App key to pin the app you were just using. Pick the app's .exe so the key can tell when it is running; Store apps can use shell:AppsFolder\&lt;AppID&gt;.</p>
-		<h4>All keys</h4>
-		<sdpi-item label="Show app names">
-			<sdpi-checkbox setting="showNames" global default="true"></sdpi-checkbox>
-		</sdpi-item>
-		<sdpi-item label="Hold to close (ms)">
-			<sdpi-range setting="holdMs" global min="300" max="3000" step="100" default="800" showlabels></sdpi-range>
-		</sdpi-item>
-		<sdpi-item label="Hide pinned apps">
-			<sdpi-checkbox setting="hidePinned" global default="true" label="Do not repeat apps that have a Pinned App key"></sdpi-checkbox>
-		</sdpi-item>
-		<sdpi-item label="Hidden apps">
-			<sdpi-textarea setting="hiddenApps" global rows="4" default="StreamDeck.exe" placeholder="One app per line, e.g. Spotify.exe"></sdpi-textarea>
-		</sdpi-item>
-		<p class="note">Settings above apply to all Taskview Manager keys. Hidden apps never appear on Open App keys and are never closed by Close All.</p>
+		<div class="item">
+			<label class="name">App</label>
+			<div class="value">
+				<div id="current" class="current"></div>
+				<div class="row">
+					<select id="picker"></select>
+					<label class="button" title="Pick an app that is not running"><span>Browse…</span><input id="file" type="file" accept=".exe,.lnk,.bat,.cmd" /></label>
+				</div>
+			</div>
+		</div>
+		<div class="item">
+			<label class="name">Label</label>
+			<div class="value"><input id="label" type="text" placeholder="App name" /></div>
+		</div>
+		<div class="item">
+			<label class="name">Arguments</label>
+			<div class="value"><input id="args" type="text" placeholder="Optional, used when launching" /></div>
+		</div>
+		<p class="note">Tip: tapping an empty Pinned App key pins the app you were just using.</p>
+		<div id="global"></div>
+		<script>
+			(function () {
+				const current = document.getElementById("current");
+				const picker = document.getElementById("picker");
+				const file = document.getElementById("file");
+				const label = document.getElementById("label");
+				const args = document.getElementById("args");
+
+				function pin(path, name) {
+					if (!path) return;
+					TV.setSettings({ path: path, name: name || TV.baseName(path).replace(/\.(exe|lnk|bat|cmd)$/i, "") });
+				}
+
+				TV.bindAppPicker(picker, "Choose from open apps…", function (app) {
+					pin(app.key, app.name);
+				});
+				file.addEventListener("change", function () {
+					pin(TV.cleanPath(file.value));
+					file.value = "";
+				});
+				label.addEventListener("change", function () {
+					TV.setSettings({ label: label.value.trim() });
+				});
+				args.addEventListener("change", function () {
+					TV.setSettings({ args: args.value.trim() });
+				});
+
+				TV.on("settings", function () {
+					const s = TV.state.settings;
+					current.textContent = "";
+					current.className = s.path ? "current" : "current none";
+					if (s.path) {
+						current.append(
+							TV.el("div", { class: "title", text: s.name || TV.baseName(s.path) }),
+							TV.el("div", { class: "hint", text: s.path, title: s.path }),
+						);
+					} else {
+						current.textContent = "No app pinned yet";
+					}
+					if (document.activeElement !== label) label.value = s.label || "";
+					if (document.activeElement !== args) args.value = s.args || "";
+				});
+
+				TV.renderGlobalSection(document.getElementById("global"));
+			})();
+		</script>
 	</body>
 </html>

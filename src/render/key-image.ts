@@ -173,20 +173,6 @@ export function renderPinPrompt(): string {
 }
 
 /**
- * Draws the Close All key.
- */
-export function renderCloseAllKey(holdProgress?: number, hint?: string): string {
-	const icon =
-		`<rect x="34" y="18" width="76" height="62" rx="10" fill="none" stroke="${COLORS.text}" stroke-width="6"/>` +
-		`<rect x="44" y="28" width="76" height="62" rx="10" fill="${COLORS.background}" stroke="${COLORS.text}" stroke-width="6"/>` +
-		`<path d="M70 47l24 24M94 47l-24 24" stroke="${COLORS.hold}" stroke-width="7" stroke-linecap="round"/>`;
-	const label = hint ?? "Close all";
-	return svg(
-		`<rect width="${SIZE}" height="${SIZE}" fill="${COLORS.background}"/>${icon}${text(label, SIZE / 2, 124, 19)}${holdBar(holdProgress)}`,
-	);
-}
-
-/**
  * Draws the page key: arrow plus "current / total".
  */
 export function renderPageKey(page: number, pages: number): string {

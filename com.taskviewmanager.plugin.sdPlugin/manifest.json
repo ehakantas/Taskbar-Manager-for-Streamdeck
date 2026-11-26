@@ -3,7 +3,7 @@
 	"Name": "Taskview Manager",
 	"Version": "0.1.0.0",
 	"Author": "Taskview Manager",
-	"Description": "Your taskbar on Stream Deck. See every open app on a key with its real icon, switch with a tap, minimise with a second tap and close with a hold. Pin favourite apps, page through long lists and close everything at once. Free.",
+	"Description": "Your taskbar on Stream Deck. See every open app on a key with its real icon, switch with a tap, minimise with a second tap and close with a hold. Pin favourite apps, page through long lists and blacklist apps you never want to see. Free.",
 	"URL": "https://github.com/ehakantas/Taskbar-Manager-for-Streamdeck",
 	"Category": "Taskview Manager",
 	"CategoryIcon": "imgs/plugin/category-icon",
@@ -53,22 +53,6 @@
 			"States": [
 				{
 					"Image": "imgs/actions/pinned-app/key",
-					"ShowTitle": false
-				}
-			]
-		},
-		{
-			"Name": "Close All",
-			"UUID": "com.taskviewmanager.plugin.close-all",
-			"Icon": "imgs/actions/close-all/icon",
-			"Tooltip": "Hold to close every open app. Apps still ask to save your work.",
-			"PropertyInspectorPath": "ui/close-all.html",
-			"Controllers": ["Keypad"],
-			"SupportedInMultiActions": false,
-			"UserTitleEnabled": false,
-			"States": [
-				{
-					"Image": "imgs/actions/close-all/key",
 					"ShowTitle": false
 				}
 			]

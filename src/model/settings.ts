@@ -5,7 +5,9 @@
 export type GlobalSettings = {
 	/** How long a key must be held to trigger the hold action (close), in milliseconds. */
 	holdMs?: number | string;
-	/** Apps never shown on Open App keys, one executable name or path per line. */
+	/** Apps never shown on Open App keys. */
+	blacklist?: BlacklistEntry[];
+	/** @deprecated 0.1 setting (one executable per line); migrated into `blacklist`. */
 	hiddenApps?: string;
 	/** Show the app name under the icon. */
 	showNames?: boolean;
@@ -13,15 +15,26 @@ export type GlobalSettings = {
 	hidePinned?: boolean;
 };
 
+/** One blacklisted app. */
+export type BlacklistEntry = {
+	/** Full executable path (or a bare file name such as "Spotify.exe"). */
+	key: string;
+	/** Name shown in the settings list. */
+	name: string;
+};
+
 /** Normalised global settings with defaults applied. */
 export type ResolvedGlobalSettings = {
 	holdMs: number;
+	/** The user's blacklist. */
+	blacklist: BlacklistEntry[];
+	/** Everything hidden from Open App keys: Stream Deck itself plus the blacklist. */
 	hiddenApps: string[];
 	showNames: boolean;
 	hidePinned: boolean;
 };
 
-/** Executables that are hidden unless the user removes them from the list. */
+/** Executables that are always hidden (Stream Deck itself). */
 export const DEFAULT_HIDDEN_APPS = ["StreamDeck.exe"];
 
 export const DEFAULT_HOLD_MS = 800;
@@ -33,12 +46,39 @@ export const MAX_HOLD_MS = 5000;
  */
 export function resolveGlobalSettings(raw: GlobalSettings | undefined): ResolvedGlobalSettings {
 	const settings = raw ?? {};
+	const blacklist = resolveBlacklist(settings);
 	return {
 		holdMs: clampHold(settings.holdMs),
-		hiddenApps: settings.hiddenApps === undefined ? [...DEFAULT_HIDDEN_APPS] : parseAppList(settings.hiddenApps),
+		blacklist,
+		hiddenApps: [...DEFAULT_HIDDEN_APPS, ...blacklist.map((entry) => entry.key)],
 		showNames: settings.showNames ?? true,
 		hidePinned: settings.hidePinned ?? true,
 	};
+}
+
+/**
+ * Reads the blacklist, migrating the 0.1 "hidden apps" text list when no blacklist exists yet.
+ * Invalid and duplicate entries are dropped.
+ */
+export function resolveBlacklist(settings: GlobalSettings): BlacklistEntry[] {
+	const source: unknown[] = Array.isArray(settings.blacklist)
+		? settings.blacklist
+		: parseAppList(settings.hiddenApps).map((key) => ({ key, name: baseName(key).replace(/\.exe$/i, "") }));
+	const seen = new Set<string>();
+	const result: BlacklistEntry[] = [];
+	for (const item of source) {
+		if (!item || typeof item !== "object") {
+			continue;
+		}
+		const key = typeof (item as BlacklistEntry).key === "string" ? (item as BlacklistEntry).key.trim() : "";
+		if (key.length === 0 || appMatchesList(key, DEFAULT_HIDDEN_APPS) || seen.has(normalisePath(key))) {
+			continue;
+		}
+		seen.add(normalisePath(key));
+		const name = typeof (item as BlacklistEntry).name === "string" && (item as BlacklistEntry).name.trim() ? (item as BlacklistEntry).name.trim() : baseName(key);
+		result.push({ key, name });
+	}
+	return result;
 }
 
 /**

@@ -16,6 +16,8 @@ import { HoldTracker } from "../util/hold.ts";
 type PinnedAppSettings = {
 	/** Full path of the app's executable (or anything ShellExecute can open). */
 	path?: string;
+	/** App name remembered when the app was picked (shown while it is not running). */
+	name?: string;
 	/** Optional label shown instead of the app name. */
 	label?: string;
 	/** Optional command-line arguments used when launching. */
@@ -67,7 +69,8 @@ export class PinnedAppAction extends SingletonAction<PinnedAppSettings> {
 			// Empty key: pin the app the user was last using.
 			const last = runtime.desktop.lastForegroundApp;
 			if (last && ev.action.isKey()) {
-				const settings: PinnedAppSettings = { ...ev.payload.settings, path: last };
+				const name = runtime.desktop.group(last)?.appName;
+				const settings: PinnedAppSettings = { ...ev.payload.settings, path: last, ...(name ? { name } : {}) };
 				this.#settings.set(ev.action.id, settings);
 				await ev.action.setSettings(settings);
 				await ev.action.showOk();
@@ -105,7 +108,7 @@ export class PinnedAppAction extends SingletonAction<PinnedAppSettings> {
 			}
 			const group = runtime.desktop.group(path);
 			const fallbackName = baseName(path).replace(/\.(exe|lnk)$/i, "");
-			const name = settings.label?.trim() || group?.appName || fallbackName;
+			const name = settings.label?.trim() || group?.appName || settings.name?.trim() || fallbackName;
 			runtime.setImage(
 				instance,
 				renderAppKey({

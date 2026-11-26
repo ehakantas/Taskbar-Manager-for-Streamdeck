@@ -7,6 +7,7 @@ import {
 	clampHold,
 	cleanPickedPath,
 	parseAppList,
+	resolveBlacklist,
 	resolveGlobalSettings,
 } from "../src/model/settings.ts";
 
@@ -18,8 +19,32 @@ test("defaults hide Stream Deck and show names", () => {
 	assert.equal(settings.holdMs, DEFAULT_HOLD_MS);
 });
 
-test("an emptied hidden list stays empty", () => {
-	assert.deepEqual(resolveGlobalSettings({ hiddenApps: "" }).hiddenApps, []);
+test("Stream Deck is always hidden and the blacklist is added to it", () => {
+	const settings = resolveGlobalSettings({ blacklist: [{ key: "C:\\Apps\\Spotify.exe", name: "Spotify" }] });
+	assert.deepEqual(settings.hiddenApps, ["StreamDeck.exe", "C:\\Apps\\Spotify.exe"]);
+	assert.deepEqual(resolveGlobalSettings({ blacklist: [] }).hiddenApps, ["StreamDeck.exe"]);
+});
+
+test("the 0.1 hidden apps list is migrated into the blacklist", () => {
+	const settings = resolveGlobalSettings({ hiddenApps: "StreamDeck.exe\nSpotify.exe" });
+	assert.deepEqual(settings.blacklist, [{ key: "Spotify.exe", name: "Spotify" }]);
+});
+
+test("an existing blacklist wins over the old list and drops bad or duplicate entries", () => {
+	const blacklist = resolveBlacklist({
+		hiddenApps: "Discord.exe",
+		blacklist: [
+			{ key: "C:\\Apps\\Code.exe", name: "Visual Studio Code" },
+			{ key: "c:/apps/code.exe", name: "dup" },
+			{ key: "", name: "empty" },
+			{ key: "StreamDeck.exe", name: "Stream Deck" },
+			{ key: "notepad.exe", name: "" },
+		],
+	});
+	assert.deepEqual(blacklist, [
+		{ key: "C:\\Apps\\Code.exe", name: "Visual Studio Code" },
+		{ key: "notepad.exe", name: "notepad.exe" },
+	]);
 });
 
 test("hold duration is parsed and clamped", () => {

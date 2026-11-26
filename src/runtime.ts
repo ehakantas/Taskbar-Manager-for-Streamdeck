@@ -66,6 +66,14 @@ class Runtime {
 		});
 
 		streamDeck.settings.onDidReceiveGlobalSettings<GlobalSettings>((ev) => this.#applySettings(ev.settings));
+		streamDeck.ui.onSendToPlugin((ev) => {
+			const payload = ev.payload as { event?: string } | null;
+			if (payload && typeof payload === "object" && payload.event === "getOpenApps") {
+				streamDeck.ui
+					.sendToPropertyInspector({ event: "openApps", apps: this.#openAppsForSettings() })
+					.catch((error: unknown) => logger.warn(`sendToPropertyInspector failed: ${String(error)}`));
+			}
+		});
 		try {
 			this.#applySettings(await streamDeck.settings.getGlobalSettings<GlobalSettings>());
 		} catch (error) {
@@ -154,11 +162,6 @@ class Runtime {
 		}
 	}
 
-	/** True when an app must never be closed by Close All. */
-	isProtectedApp(appKey: string): boolean {
-		return appMatchesList(appKey, DEFAULT_HIDDEN_APPS);
-	}
-
 	/**
 	 * Redraws all keys soon. Multiple calls within the delay are coalesced.
 	 */
@@ -214,6 +217,18 @@ class Runtime {
 			default:
 				return renderMessageKey(["Starting…"]);
 		}
+	}
+
+	/**
+	 * Open apps and their window titles for the blacklist picker in the settings panel.
+	 * Stream Deck itself is left out; the panel greys out apps that are already blacklisted.
+	 */
+	#openAppsForSettings(): JsonObject[] {
+		return this.desktop.groups(DEFAULT_HIDDEN_APPS).map((group) => ({
+			key: group.appKey,
+			name: group.appName,
+			windows: group.windows.map((w) => w.title),
+		}));
 	}
 
 	#applySettings(raw: GlobalSettings): void {

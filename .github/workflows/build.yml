@@ -1,0 +1,49 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build plugin
+        run: npm run build
+
+      - name: Build window helper (NativeAOT)
+        run: npm run build:helper
+
+      - name: Validate manifest
+        run: npx streamdeck validate com.taskviewmanager.plugin.sdPlugin
+
+      - name: Package plugin
+        run: npm run pack
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taskview-manager-plugin
+          path: dist/*.streamDeckPlugin
+          if-no-files-found: error

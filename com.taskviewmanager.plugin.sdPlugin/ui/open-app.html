@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Open App Settings</title>
+		<script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
+		<style>
+			.note { color: #9a9a9a; font-size: 9pt; margin: 4px 0 8px 112px; line-height: 1.4; }
+			h4 { color: #d8d8d8; font-size: 9pt; margin: 12px 0 4px 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+		</style>
+	</head>
+	<body>
+		<p class="note">Put Open App on as many keys as you like. They fill with your open apps in taskbar order, row by row. Tap to switch, tap again to minimise (or cycle windows), hold to close. Add a Next Page key when apps do not fit.</p>
+		<h4>All keys</h4>
+		<sdpi-item label="Show app names">
+			<sdpi-checkbox setting="showNames" global default="true"></sdpi-checkbox>
+		</sdpi-item>
+		<sdpi-item label="Hold to close (ms)">
+			<sdpi-range setting="holdMs" global min="300" max="3000" step="100" default="800" showlabels></sdpi-range>
+		</sdpi-item>
+		<sdpi-item label="Hide pinned apps">
+			<sdpi-checkbox setting="hidePinned" global default="true" label="Do not repeat apps that have a Pinned App key"></sdpi-checkbox>
+		</sdpi-item>
+		<sdpi-item label="Hidden apps">
+			<sdpi-textarea setting="hiddenApps" global rows="4" default="StreamDeck.exe" placeholder="One app per line, e.g. Spotify.exe"></sdpi-textarea>
+		</sdpi-item>
+		<p class="note">Settings above apply to all Taskview Manager keys. Hidden apps never appear on Open App keys and are never closed by Close All.</p>
+	</body>
+</html>

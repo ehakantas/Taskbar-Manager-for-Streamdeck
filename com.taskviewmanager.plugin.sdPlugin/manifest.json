@@ -1,0 +1,92 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+	"Name": "Taskview Manager",
+	"Version": "0.1.0.0",
+	"Author": "Taskview Manager",
+	"Description": "Your taskbar on Stream Deck. See every open app on a key with its real icon, switch with a tap, minimise with a second tap and close with a hold. Pin favourite apps, page through long lists and close everything at once. Free.",
+	"URL": "https://github.com/ehakantas/Taskbar-Manager-for-Streamdeck",
+	"Category": "Taskview Manager",
+	"CategoryIcon": "imgs/plugin/category-icon",
+	"Icon": "imgs/plugin/marketplace",
+	"CodePath": "bin/plugin.js",
+	"SDKVersion": 3,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
+	],
+	"Nodejs": {
+		"Version": "24",
+		"Debug": "enabled"
+	},
+	"UUID": "com.taskviewmanager.plugin",
+	"Actions": [
+		{
+			"Name": "Open App",
+			"UUID": "com.taskviewmanager.plugin.open-app",
+			"Icon": "imgs/actions/open-app/icon",
+			"Tooltip": "Shows one of your open apps. Fill several keys with it to mirror your taskbar. Tap to switch or minimise, hold to close.",
+			"PropertyInspectorPath": "ui/open-app.html",
+			"Controllers": ["Keypad"],
+			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/open-app/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Pinned App",
+			"UUID": "com.taskviewmanager.plugin.pinned-app",
+			"Icon": "imgs/actions/pinned-app/icon",
+			"Tooltip": "Always shows one app. Launches it when closed, switches to it when open. Tap an empty key to pin the app you were just using.",
+			"PropertyInspectorPath": "ui/pinned-app.html",
+			"Controllers": ["Keypad"],
+			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/pinned-app/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Close All",
+			"UUID": "com.taskviewmanager.plugin.close-all",
+			"Icon": "imgs/actions/close-all/icon",
+			"Tooltip": "Hold to close every open app. Apps still ask to save your work.",
+			"PropertyInspectorPath": "ui/close-all.html",
+			"Controllers": ["Keypad"],
+			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/close-all/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Next Page",
+			"UUID": "com.taskviewmanager.plugin.page",
+			"Icon": "imgs/actions/page/icon",
+			"Tooltip": "Shows the next page of open apps when they do not fit on your Open App keys. Hold to go back.",
+			"Controllers": ["Keypad"],
+			"SupportedInMultiActions": false,
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/page/key",
+					"ShowTitle": false
+				}
+			]
+		}
+	]
+}

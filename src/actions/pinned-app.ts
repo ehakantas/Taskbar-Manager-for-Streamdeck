@@ -20,8 +20,6 @@ type PinnedAppSettings = KeySettings & {
 	name?: string;
 	/** Optional label shown instead of the app name. */
 	label?: string;
-	/** Optional command-line arguments used when launching. */
-	args?: string;
 };
 
 /**
@@ -140,7 +138,7 @@ export class PinnedAppAction extends SingletonAction<PinnedAppSettings> {
 					if (group) {
 						runtime.tapApp(group);
 					} else {
-						runtime.send({ cmd: "launch", path, args: settings.args?.trim() || undefined });
+						runtime.send({ cmd: "launch", path });
 					}
 				},
 				onHold: () => {

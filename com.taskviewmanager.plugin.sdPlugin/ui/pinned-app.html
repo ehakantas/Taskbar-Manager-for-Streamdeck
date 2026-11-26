@@ -25,13 +25,6 @@
 				<span class="hint">Text shown under the icon instead of the app's own name.</span>
 			</div>
 		</div>
-		<div class="item">
-			<label class="name">Launch options</label>
-			<div class="value">
-				<input id="args" type="text" placeholder="Optional, e.g. --incognito" />
-				<span class="hint">Command-line arguments passed to the app when this key starts it (not used when the app is already open).</span>
-			</div>
-		</div>
 		<p class="note">Tip: tapping an empty Pinned App key pins the app you were just using.</p>
 		<div id="blacklist"></div>
 		<script>
@@ -40,7 +33,6 @@
 				const picker = document.getElementById("picker");
 				const file = document.getElementById("file");
 				const label = document.getElementById("label");
-				const args = document.getElementById("args");
 
 				function pin(path, name) {
 					if (!path) return;
@@ -57,9 +49,6 @@
 				label.addEventListener("change", function () {
 					TV.setSettings({ label: label.value.trim() });
 				});
-				args.addEventListener("change", function () {
-					TV.setSettings({ args: args.value.trim() });
-				});
 
 				TV.on("settings", function () {
 					const s = TV.state.settings;
@@ -74,7 +63,6 @@
 						current.textContent = "No app pinned yet";
 					}
 					if (document.activeElement !== label) label.value = s.label || "";
-					if (document.activeElement !== args) args.value = s.args || "";
 				});
 
 				TV.renderKeySection(document.getElementById("key"));

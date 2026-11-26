@@ -6,11 +6,13 @@ import type { HelperCommand, HelperEvent } from "./helper/protocol.ts";
 import { type AppGroup, DesktopState, decideTap } from "./model/desktop.ts";
 import {
 	type GlobalSettings,
+	type KeySettings,
 	type ResolvedGlobalSettings,
-	DEFAULT_HIDDEN_APPS,
-	appMatchesList,
+	type ResolvedKeySettings,
+	STREAM_DECK_APPS,
 	normalisePath,
 	resolveGlobalSettings,
+	resolveKeySettings,
 } from "./model/settings.ts";
 import { renderMessageKey, svgDataUrl } from "./render/key-image.ts";
 
@@ -55,7 +57,7 @@ class Runtime {
 	 * Starts the helper and loads global settings. Call once, after actions are registered.
 	 */
 	async start(): Promise<void> {
-		this.desktop.ignoredForFocusTracking = DEFAULT_HIDDEN_APPS;
+		this.desktop.ignoredForFocusTracking = STREAM_DECK_APPS;
 		this.helper.on("event", (event) => this.#onHelperEvent(event));
 		this.helper.on("status", (status) => {
 			logger.info(`Helper status: ${status}`);
@@ -102,15 +104,16 @@ class Runtime {
 	}
 
 	/**
-	 * App groups for Open App keys: everything on the taskbar minus hidden apps
-	 * and (optionally) apps that already have a visible Pinned App key.
+	 * App groups for Open App keys: everything on the taskbar minus blacklisted apps
+	 * and apps that already have a visible Pinned App key.
 	 */
 	openAppGroups(): AppGroup[] {
-		const hidden = [...this.settings.hiddenApps];
-		if (this.settings.hidePinned) {
-			hidden.push(...this.#pinnedProvider());
-		}
-		return this.desktop.groups(hidden);
+		return this.desktop.groups([...this.settings.hiddenApps, ...this.#pinnedProvider()]);
+	}
+
+	/** One key's own settings with defaults applied. */
+	keySettings(settings: KeySettings | undefined): ResolvedKeySettings {
+		return resolveKeySettings(settings, this.settings.legacyKeyDefaults);
 	}
 
 	slotCount(deviceId: string): number {
@@ -221,10 +224,10 @@ class Runtime {
 
 	/**
 	 * Open apps and their window titles for the blacklist picker in the settings panel.
-	 * Stream Deck itself is left out; the panel greys out apps that are already blacklisted.
+	 * The panel greys out apps that are already blacklisted.
 	 */
 	#openAppsForSettings(): JsonObject[] {
-		return this.desktop.groups(DEFAULT_HIDDEN_APPS).map((group) => ({
+		return this.desktop.groups().map((group) => ({
 			key: group.appKey,
 			name: group.appName,
 			windows: group.windows.map((w) => w.title),

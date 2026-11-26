@@ -1,5 +1,6 @@
 import {
 	action,
+	type DidReceiveSettingsEvent,
 	type KeyAction,
 	type KeyDownEvent,
 	type KeyUpEvent,
@@ -9,12 +10,13 @@ import {
 } from "@elgato/streamdeck";
 
 import type { AppGroup } from "../model/desktop.ts";
+import type { KeySettings } from "../model/settings.ts";
 import { type SlotKey, assignSlots, clampPage, itemIndexForSlot } from "../model/slots.ts";
 import { renderAppKey, renderEmptyKey, renderMessageKey } from "../render/key-image.ts";
 import { runtime } from "../runtime.ts";
 import { HoldTracker } from "../util/hold.ts";
 
-type OpenAppSettings = Record<string, never>;
+type OpenAppSettings = KeySettings;
 
 /**
  * "Open App" key. Every Open App key on a device is one slot; slots are filled with the
@@ -26,6 +28,8 @@ export class OpenAppAction extends SingletonAction<OpenAppSettings> {
 	readonly #holdProgress = new Map<string, number>();
 	/** The app a key showed when it was pressed, so a hold closes that app even if the list shifts. */
 	readonly #pressedApp = new Map<string, string>();
+	/** Each key's own settings. */
+	readonly #settings = new Map<string, OpenAppSettings>();
 
 	constructor() {
 		super();
@@ -34,6 +38,7 @@ export class OpenAppAction extends SingletonAction<OpenAppSettings> {
 	}
 
 	override onWillAppear(ev: WillAppearEvent<OpenAppSettings>): void {
+		this.#settings.set(ev.action.id, ev.payload.settings);
 		runtime.forget(ev.action.id);
 		runtime.scheduleRender();
 	}
@@ -42,8 +47,14 @@ export class OpenAppAction extends SingletonAction<OpenAppSettings> {
 		this.#holds.get(ev.action.id)?.cancel();
 		this.#holds.delete(ev.action.id);
 		this.#holdProgress.delete(ev.action.id);
+		this.#settings.delete(ev.action.id);
 		runtime.forget(ev.action.id);
 		runtime.scheduleRender();
+	}
+
+	override onDidReceiveSettings(ev: DidReceiveSettingsEvent<OpenAppSettings>): void {
+		this.#settings.set(ev.action.id, ev.payload.settings);
+		runtime.scheduleRender(0);
 	}
 
 	override onKeyDown(ev: KeyDownEvent<OpenAppSettings>): void {
@@ -51,8 +62,9 @@ export class OpenAppAction extends SingletonAction<OpenAppSettings> {
 		if (!group) {
 			return;
 		}
+		this.#settings.set(ev.action.id, ev.payload.settings);
 		this.#pressedApp.set(ev.action.id, group.key);
-		this.#tracker(ev.action.id).press(runtime.settings.holdMs);
+		this.#tracker(ev.action.id).press(runtime.keySettings(ev.payload.settings).holdMs);
 	}
 
 	override onKeyUp(ev: KeyUpEvent<OpenAppSettings>): void {
@@ -103,7 +115,7 @@ export class OpenAppAction extends SingletonAction<OpenAppSettings> {
 	#renderGroup(actionId: string, group: AppGroup): string {
 		return renderAppKey({
 			iconPng: runtime.icon(group.appKey),
-			label: runtime.settings.showNames ? group.appName : undefined,
+			label: runtime.keySettings(this.#settings.get(actionId)).showNames ? group.appName : undefined,
 			focused: group.focused,
 			attention: group.attention,
 			attentionOn: runtime.attentionOn,

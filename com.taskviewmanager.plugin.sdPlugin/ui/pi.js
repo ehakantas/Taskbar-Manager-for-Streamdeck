@@ -161,7 +161,7 @@
 			return String(global.hiddenApps || "")
 				.split(/[\r\n,;]+/)
 				.map((entry) => entry.trim())
-				.filter((entry) => entry && !/^streamdeck(\.exe)?$/i.test(entry))
+				.filter((entry) => entry && !/^streamdeck(\.exe)?$/i.test(entry)) // old built-in default, not a user choice
 				.map((key) => ({ key: key, name: TV.baseName(key).replace(/\.exe$/i, "") }));
 		},
 		setBlacklist(entries) {
@@ -180,10 +180,9 @@
 			});
 		},
 
-		/** Builds the shared "All keys" section (names, hold time, pinned, blacklist) into `root`. */
-		renderGlobalSection(root) {
-			const showNames = TV.el("input", { type: "checkbox", onchange: () => TV.setGlobal({ showNames: showNames.checked }) });
-			const hidePinned = TV.el("input", { type: "checkbox", onchange: () => TV.setGlobal({ hidePinned: hidePinned.checked }) });
+		/** Builds this key's own options (app name, hold time) into `root`. */
+		renderKeySection(root) {
+			const showNames = TV.el("input", { type: "checkbox", onchange: () => TV.setSettings({ showNames: showNames.checked }) });
 			const holdLabel = TV.el("span", { class: "hint" });
 			const hold = TV.el("input", {
 				type: "range",
@@ -191,9 +190,34 @@
 				max: "3000",
 				step: "100",
 				oninput: () => (holdLabel.textContent = hold.value + " ms"),
-				onchange: () => TV.setGlobal({ holdMs: Number(hold.value) }),
+				onchange: () => TV.setSettings({ holdMs: Number(hold.value) }),
 			});
+			root.append(
+				TV.el("div", { class: "item" }, [
+					TV.el("label", { class: "name", text: "App name" }),
+					TV.el("div", { class: "value" }, [TV.el("label", { class: "check" }, [showNames, TV.el("span", { text: "Show the name under the icon" })])]),
+				]),
+				TV.el("div", { class: "item" }, [
+					TV.el("label", { class: "name", text: "Hold to close" }),
+					TV.el("div", { class: "value" }, [hold, holdLabel]),
+				]),
+			);
+			// Keys that never set a value show the old shared value (if any), then the default.
+			const render = function () {
+				const s = TV.state.settings;
+				const g = TV.state.global;
+				const names = typeof s.showNames === "boolean" ? s.showNames : g.showNames !== false;
+				showNames.checked = names;
+				hold.value = String(s.holdMs || g.holdMs || DEFAULT_HOLD_MS);
+				holdLabel.textContent = hold.value + " ms";
+			};
+			TV.on("settings", render);
+			TV.on("global", render);
+			render();
+		},
 
+		/** Builds the blacklist editor (shared by all keys) into `root`. */
+		renderBlacklistSection(root) {
 			const picker = TV.el("select");
 			const list = TV.el("div", { class: "list" });
 			const add = function (key, name) {
@@ -211,19 +235,7 @@
 			TV.bindAppPicker(picker, "Add from open apps…", (app) => add(app.key, app.name), (app) => TV.isBlacklisted(app.key));
 
 			root.append(
-				TV.el("h4", { text: "All keys" }),
-				TV.el("div", { class: "item" }, [
-					TV.el("label", { class: "name", text: "App names" }),
-					TV.el("div", { class: "value" }, [TV.el("label", { class: "check" }, [showNames, TV.el("span", { text: "Show the app name under the icon" })])]),
-				]),
-				TV.el("div", { class: "item" }, [
-					TV.el("label", { class: "name", text: "Hold to close" }),
-					TV.el("div", { class: "value" }, [hold, holdLabel]),
-				]),
-				TV.el("div", { class: "item" }, [
-					TV.el("label", { class: "name", text: "Pinned apps" }),
-					TV.el("div", { class: "value" }, [TV.el("label", { class: "check" }, [hidePinned, TV.el("span", { text: "Do not repeat them on Open App keys" })])]),
-				]),
+				TV.el("h4", { text: "Blacklist (all keys)" }),
 				TV.el("div", { class: "item" }, [
 					TV.el("label", { class: "name", text: "Blacklist" }),
 					TV.el("div", { class: "value" }, [
@@ -231,16 +243,10 @@
 						list,
 					]),
 				]),
-				TV.el("p", { class: "note", text: "Blacklisted apps never appear on Open App keys. Stream Deck itself is always hidden." }),
+				TV.el("p", { class: "note", text: "Blacklisted apps never appear on any Open App key." }),
 			);
 
 			const render = function () {
-				const global = state.global;
-				showNames.checked = global.showNames !== false;
-				hidePinned.checked = global.hidePinned !== false;
-				hold.value = String(global.holdMs || DEFAULT_HOLD_MS);
-				holdLabel.textContent = hold.value + " ms";
-
 				list.textContent = "";
 				const entries = TV.blacklist();
 				if (entries.length === 0) {

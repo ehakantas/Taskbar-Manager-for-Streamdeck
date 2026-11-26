@@ -8,12 +8,12 @@ import {
 	type WillDisappearEvent,
 } from "@elgato/streamdeck";
 
-import { baseName, cleanPickedPath } from "../model/settings.ts";
+import { type KeySettings, baseName, cleanPickedPath } from "../model/settings.ts";
 import { renderAppKey, renderPinPrompt } from "../render/key-image.ts";
 import { runtime } from "../runtime.ts";
 import { HoldTracker } from "../util/hold.ts";
 
-type PinnedAppSettings = {
+type PinnedAppSettings = KeySettings & {
 	/** Full path of the app's executable (or anything ShellExecute can open). */
 	path?: string;
 	/** App name remembered when the app was picked (shown while it is not running). */
@@ -80,7 +80,7 @@ export class PinnedAppAction extends SingletonAction<PinnedAppSettings> {
 			}
 			return;
 		}
-		this.#tracker(ev.action.id).press(runtime.settings.holdMs);
+		this.#tracker(ev.action.id).press(runtime.keySettings(ev.payload.settings).holdMs);
 	}
 
 	override onKeyUp(ev: KeyUpEvent<PinnedAppSettings>): void {
@@ -113,7 +113,7 @@ export class PinnedAppAction extends SingletonAction<PinnedAppSettings> {
 				instance,
 				renderAppKey({
 					iconPng: runtime.icon(group?.appKey ?? path),
-					label: runtime.settings.showNames ? name : undefined,
+					label: runtime.keySettings(settings).showNames ? name : undefined,
 					focused: group?.focused,
 					attention: group?.attention,
 					attentionOn: runtime.attentionOn,

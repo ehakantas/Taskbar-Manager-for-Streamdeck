@@ -12,7 +12,9 @@ A free Stream Deck plugin that puts your taskbar on your Stream Deck. Every open
 | **Pinned App** | Always shows the same app. Launches it when it is closed, behaves like Open App when it is running. Choose the app from a dropdown of your open apps and windows, browse for an `.exe`, or tap an empty Pinned App key to pin the app you were just using. |
 | **Next Page** | When there are more apps than Open App keys, tap for the next page and hold to go back. |
 
-Shared settings (in any Open App or Pinned App key): show app names, hold duration, hide apps that already have a Pinned App key, and a **blacklist** of apps that never appear on Open App keys. Add apps to the blacklist from a dropdown of your open apps and windows, or browse for an `.exe`; remove them with one click. Stream Deck itself is always hidden.
+Each Open App and Pinned App key has its own settings: show the app name, and how long to hold to close. Pinned App keys also have a custom name and launch options (command-line arguments used when the key starts the app). Apps that have a Pinned App key are not repeated on Open App keys.
+
+The only shared setting is the **blacklist** of apps that never appear on Open App keys. Add apps to the blacklist from a dropdown of your open apps and windows, or browse for an `.exe`; remove them with one click.
 
 ## Requirements
 

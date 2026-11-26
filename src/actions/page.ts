@@ -7,6 +7,7 @@ import {
 	type WillDisappearEvent,
 } from "@elgato/streamdeck";
 
+import { DEFAULT_HOLD_MS } from "../model/settings.ts";
 import { pageCount } from "../model/slots.ts";
 import { renderPageKey } from "../render/key-image.ts";
 import { runtime } from "../runtime.ts";
@@ -48,7 +49,7 @@ export class PageAction extends SingletonAction<PageSettings> {
 			});
 			this.#holds.set(ev.action.id, tracker);
 		}
-		tracker.press(runtime.settings.holdMs);
+		tracker.press(DEFAULT_HOLD_MS);
 	}
 
 	override onKeyUp(ev: KeyUpEvent<PageSettings>): void {

@@ -1,18 +1,32 @@
 /**
- * Plugin-wide settings, stored in Stream Deck's global settings and edited from any
- * Open App key's property inspector.
+ * Plugin-wide settings, stored in Stream Deck's global settings. Only the blacklist is shared
+ * between keys; everything else is a per-key setting (see {@link KeySettings}).
  */
 export type GlobalSettings = {
-	/** How long a key must be held to trigger the hold action (close), in milliseconds. */
-	holdMs?: number | string;
 	/** Apps never shown on Open App keys. */
 	blacklist?: BlacklistEntry[];
 	/** @deprecated 0.1 setting (one executable per line); migrated into `blacklist`. */
 	hiddenApps?: string;
+	/** @deprecated 0.1/0.2 shared setting; now per key. Used only as the default for keys that never set it. */
+	holdMs?: number | string;
+	/** @deprecated 0.1/0.2 shared setting; now per key. Used only as the default for keys that never set it. */
+	showNames?: boolean;
+	/** @deprecated No longer an option: pinned apps are always left off Open App keys. */
+	hidePinned?: boolean;
+};
+
+/** Settings every Open App and Pinned App key has on its own. */
+export type KeySettings = {
 	/** Show the app name under the icon. */
 	showNames?: boolean;
-	/** Do not repeat apps that already have a visible Pinned App key. */
-	hidePinned?: boolean;
+	/** How long the key must be held to close the app, in milliseconds. */
+	holdMs?: number | string;
+};
+
+/** Per-key settings with defaults applied. */
+export type ResolvedKeySettings = {
+	showNames: boolean;
+	holdMs: number;
 };
 
 /** One blacklisted app. */
@@ -28,14 +42,17 @@ export type ResolvedGlobalSettings = {
 	holdMs: number;
 	/** The user's blacklist. */
 	blacklist: BlacklistEntry[];
-	/** Everything hidden from Open App keys: Stream Deck itself plus the blacklist. */
+	/** Everything hidden from Open App keys (the blacklist keys). */
 	hiddenApps: string[];
-	showNames: boolean;
-	hidePinned: boolean;
+	/** Old shared values, used as defaults for keys that never set their own. */
+	legacyKeyDefaults: KeySettings;
 };
 
-/** Executables that are always hidden (Stream Deck itself). */
-export const DEFAULT_HIDDEN_APPS = ["StreamDeck.exe"];
+/**
+ * Stream Deck itself. It is shown on keys like any other app (unless blacklisted), but never
+ * counts as "the app you were just using" when an empty Pinned App key is tapped.
+ */
+export const STREAM_DECK_APPS = ["StreamDeck.exe"];
 
 export const DEFAULT_HOLD_MS = 800;
 export const MIN_HOLD_MS = 300;
@@ -50,9 +67,20 @@ export function resolveGlobalSettings(raw: GlobalSettings | undefined): Resolved
 	return {
 		holdMs: clampHold(settings.holdMs),
 		blacklist,
-		hiddenApps: [...DEFAULT_HIDDEN_APPS, ...blacklist.map((entry) => entry.key)],
-		showNames: settings.showNames ?? true,
-		hidePinned: settings.hidePinned ?? true,
+		hiddenApps: blacklist.map((entry) => entry.key),
+		legacyKeyDefaults: { showNames: settings.showNames, holdMs: settings.holdMs },
+	};
+}
+
+/**
+ * Applies defaults to one key's settings. Keys that never set a value fall back to the old
+ * shared value (if the user had one), then to the built-in default.
+ */
+export function resolveKeySettings(key: KeySettings | undefined, legacy: KeySettings = {}): ResolvedKeySettings {
+	const showNames = key?.showNames ?? legacy.showNames;
+	return {
+		showNames: typeof showNames === "boolean" ? showNames : true,
+		holdMs: clampHold(key?.holdMs ?? legacy.holdMs),
 	};
 }
 
@@ -61,9 +89,12 @@ export function resolveGlobalSettings(raw: GlobalSettings | undefined): Resolved
  * Invalid and duplicate entries are dropped.
  */
 export function resolveBlacklist(settings: GlobalSettings): BlacklistEntry[] {
+	// The 0.1 list always started with StreamDeck.exe as a built-in default, so that entry is not migrated.
 	const source: unknown[] = Array.isArray(settings.blacklist)
 		? settings.blacklist
-		: parseAppList(settings.hiddenApps).map((key) => ({ key, name: baseName(key).replace(/\.exe$/i, "") }));
+		: parseAppList(settings.hiddenApps)
+				.filter((key) => !appMatchesList(key, STREAM_DECK_APPS))
+				.map((key) => ({ key, name: baseName(key).replace(/\.exe$/i, "") }));
 	const seen = new Set<string>();
 	const result: BlacklistEntry[] = [];
 	for (const item of source) {
@@ -71,7 +102,7 @@ export function resolveBlacklist(settings: GlobalSettings): BlacklistEntry[] {
 			continue;
 		}
 		const key = typeof (item as BlacklistEntry).key === "string" ? (item as BlacklistEntry).key.trim() : "";
-		if (key.length === 0 || appMatchesList(key, DEFAULT_HIDDEN_APPS) || seen.has(normalisePath(key))) {
+		if (key.length === 0 || seen.has(normalisePath(key))) {
 			continue;
 		}
 		seen.add(normalisePath(key));

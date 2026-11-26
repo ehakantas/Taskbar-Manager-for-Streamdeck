@@ -9,20 +9,27 @@ import {
 	parseAppList,
 	resolveBlacklist,
 	resolveGlobalSettings,
+	resolveKeySettings,
 } from "../src/model/settings.ts";
 
-test("defaults hide Stream Deck and show names", () => {
-	const settings = resolveGlobalSettings(undefined);
-	assert.deepEqual(settings.hiddenApps, ["StreamDeck.exe"]);
-	assert.equal(settings.showNames, true);
-	assert.equal(settings.hidePinned, true);
-	assert.equal(settings.holdMs, DEFAULT_HOLD_MS);
+test("nothing is hidden by default, not even Stream Deck", () => {
+	assert.deepEqual(resolveGlobalSettings(undefined).hiddenApps, []);
 });
 
-test("Stream Deck is always hidden and the blacklist is added to it", () => {
+test("key settings default to names on and the default hold time", () => {
+	assert.deepEqual(resolveKeySettings(undefined), { showNames: true, holdMs: DEFAULT_HOLD_MS });
+});
+
+test("each key keeps its own settings; old shared values only fill gaps", () => {
+	const legacy = resolveGlobalSettings({ showNames: false, holdMs: 1500 }).legacyKeyDefaults;
+	assert.deepEqual(resolveKeySettings({}, legacy), { showNames: false, holdMs: 1500 });
+	assert.deepEqual(resolveKeySettings({ showNames: true, holdMs: 600 }, legacy), { showNames: true, holdMs: 600 });
+});
+
+test("the blacklist is what gets hidden", () => {
 	const settings = resolveGlobalSettings({ blacklist: [{ key: "C:\\Apps\\Spotify.exe", name: "Spotify" }] });
-	assert.deepEqual(settings.hiddenApps, ["StreamDeck.exe", "C:\\Apps\\Spotify.exe"]);
-	assert.deepEqual(resolveGlobalSettings({ blacklist: [] }).hiddenApps, ["StreamDeck.exe"]);
+	assert.deepEqual(settings.hiddenApps, ["C:\\Apps\\Spotify.exe"]);
+	assert.deepEqual(resolveGlobalSettings({ blacklist: [] }).hiddenApps, []);
 });
 
 test("the 0.1 hidden apps list is migrated into the blacklist", () => {
@@ -43,6 +50,7 @@ test("an existing blacklist wins over the old list and drops bad or duplicate en
 	});
 	assert.deepEqual(blacklist, [
 		{ key: "C:\\Apps\\Code.exe", name: "Visual Studio Code" },
+		{ key: "StreamDeck.exe", name: "Stream Deck" },
 		{ key: "notepad.exe", name: "notepad.exe" },
 	]);
 });

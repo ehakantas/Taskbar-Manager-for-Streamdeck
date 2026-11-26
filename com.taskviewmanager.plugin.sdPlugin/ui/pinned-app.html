@@ -17,16 +17,23 @@
 				</div>
 			</div>
 		</div>
+		<div id="key"></div>
 		<div class="item">
-			<label class="name">Label</label>
-			<div class="value"><input id="label" type="text" placeholder="App name" /></div>
+			<label class="name">Custom name</label>
+			<div class="value">
+				<input id="label" type="text" placeholder="Optional" />
+				<span class="hint">Text shown under the icon instead of the app's own name.</span>
+			</div>
 		</div>
 		<div class="item">
-			<label class="name">Arguments</label>
-			<div class="value"><input id="args" type="text" placeholder="Optional, used when launching" /></div>
+			<label class="name">Launch options</label>
+			<div class="value">
+				<input id="args" type="text" placeholder="Optional, e.g. --incognito" />
+				<span class="hint">Command-line arguments passed to the app when this key starts it (not used when the app is already open).</span>
+			</div>
 		</div>
 		<p class="note">Tip: tapping an empty Pinned App key pins the app you were just using.</p>
-		<div id="global"></div>
+		<div id="blacklist"></div>
 		<script>
 			(function () {
 				const current = document.getElementById("current");
@@ -70,7 +77,8 @@
 					if (document.activeElement !== args) args.value = s.args || "";
 				});
 
-				TV.renderGlobalSection(document.getElementById("global"));
+				TV.renderKeySection(document.getElementById("key"));
+				TV.renderBlacklistSection(document.getElementById("blacklist"));
 			})();
 		</script>
 	</body>

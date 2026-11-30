@@ -26,7 +26,7 @@ The only shared setting is the **blacklist** of apps that never appear on Open A
 The plugin is written in TypeScript on Elgato's [Stream Deck SDK v3](https://docs.elgato.com/streamdeck/sdk/introduction/getting-started). All window work happens in a small native helper (`TaskviewHelper.exe`, C# compiled with NativeAOT, no .NET install needed) that the plugin starts and talks to over newline-delimited JSON on stdin/stdout:
 
 - the helper lists the windows the taskbar would show (visible, not cloaked, not tool or owned windows), resolves Store apps to their real process, and pushes the list whenever something changes (shell hook and WinEvent hooks, plus a 2-second safety rescan);
-- it sends each app's icon once, as a PNG;
+- it sends each app's icon once, as a PNG (for Microsoft Store / packaged apps such as WhatsApp, the logo is read from the package's `AppxManifest.xml`, because their executables usually have no icon);
 - the plugin decides what goes on which key and sends commands back: `focus`, `minimize`, `close`, `launch`, `icon`, `refresh`.
 
 See [`src/helper/protocol.ts`](src/helper/protocol.ts) for the full protocol.

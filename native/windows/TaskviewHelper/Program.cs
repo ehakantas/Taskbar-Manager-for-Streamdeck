@@ -258,13 +258,46 @@ internal static unsafe class Program
                 continue;
             }
             SentIcons.Add(window.AppKey);
-            byte[]? png = window.AppKeyIsPath ? IconExtractor.FromPath(window.AppKey) : null;
-            png ??= IconExtractor.FromWindow(window.Hwnd);
+            byte[]? png = IconForWindow(window);
             if (png is not null)
             {
                 EmitIcon(window.AppKey, png);
             }
         }
+    }
+
+    /// <summary>
+    /// Picks the best icon for an app. Packaged (Store) apps usually have no icon in their
+    /// executable, so their manifest logo and then the window's own icon come first.
+    /// </summary>
+    private static byte[]? IconForWindow(WindowEntry window)
+    {
+        string? exePath = window.AppKeyIsPath ? window.AppKey : StoreFrameExe(window.AppKey);
+        if (exePath is not null && PackagedAppIcon.IsPackaged(exePath))
+        {
+            return PackagedAppIcon.FromExecutable(exePath)
+                ?? IconExtractor.FromWindow(window.Hwnd)
+                ?? IconExtractor.FromPath(exePath);
+        }
+        return (window.AppKeyIsPath ? IconExtractor.FromPath(window.AppKey) : null)
+            ?? IconExtractor.FromWindow(window.Hwnd);
+    }
+
+    /// <summary>Executable part of a "path|title" key (suspended Store apps), when it is a package path.</summary>
+    private static string? StoreFrameExe(string appKey)
+    {
+        int separator = appKey.IndexOf('|');
+        return separator > 0 ? appKey[..separator] : null;
+    }
+
+    /// <summary>Icon for a path the plugin asked about (Pinned App keys for apps that are not running).</summary>
+    private static byte[]? IconForPath(string path)
+    {
+        if (PackagedAppIcon.IsPackaged(path))
+        {
+            return PackagedAppIcon.FromExecutable(path) ?? IconExtractor.FromPath(path);
+        }
+        return IconExtractor.FromPath(path);
     }
 
     // ---- Commands -------------------------------------------------------------------------
@@ -328,7 +361,7 @@ internal static unsafe class Program
                     break;
                 case "icon":
                     string path = root.GetProperty("path").GetString() ?? string.Empty;
-                    byte[]? png = IconExtractor.FromPath(path);
+                    byte[]? png = IconForPath(path);
                     ok = png is not null;
                     if (png is not null)
                     {

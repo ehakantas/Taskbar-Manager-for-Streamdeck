@@ -10,6 +10,8 @@ import {
 	resolveBlacklist,
 	resolveGlobalSettings,
 	resolveKeySettings,
+	samePath,
+	versionlessPath,
 } from "../src/model/settings.ts";
 
 test("nothing is hidden by default, not even Stream Deck", () => {
@@ -79,4 +81,21 @@ test("picked paths are decoded and use backslashes", () => {
 	assert.equal(cleanPickedPath("C:/Program%20Files/App/app.exe"), "C:\\Program Files\\App\\app.exe");
 	assert.equal(cleanPickedPath("  "), undefined);
 	assert.equal(cleanPickedPath("shell:AppsFolder\\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"), "shell:AppsFolder\\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App");
+});
+
+test("paths that differ only by version numbers match", () => {
+	assert.ok(samePath("C:\\Users\\E\\AppData\\Local\\AnthropicClaude\\app-0.10.5\\claude.exe", "c:\\users\\e\\appdata\\local\\anthropicclaude\\app-0.11.2\\Claude.exe"));
+	assert.ok(
+		samePath(
+			"C:\\Program Files\\WindowsApps\\5319275A.WhatsAppDesktop_2.2450.6.0_x64__cv1g1gvanyjgm\\WhatsApp.Root.exe",
+			"C:\\Program Files\\WindowsApps\\5319275A.WhatsAppDesktop_2.2501.1.0_x64__cv1g1gvanyjgm\\WhatsApp.Root.exe",
+		),
+	);
+	assert.ok(!samePath("C:\\Apps\\app-1.0\\claude.exe", "C:\\Apps\\app-1.0\\other.exe"));
+	assert.ok(!samePath("C:\\Apps\\one\\app.exe", "C:\\Apps\\two\\app.exe"));
+	assert.equal(versionlessPath("C:\\A\\app-0.10.5\\x.exe"), "c:\\a\\app-*\\x.exe");
+});
+
+test("a blacklisted path still matches after the app updates", () => {
+	assert.ok(appMatchesList("C:\\Apps\\app-2.0.1\\slack.exe", ["C:\\Apps\\app-1.9.0\\slack.exe"]));
 });

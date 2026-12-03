@@ -8,10 +8,11 @@ import {
 	type WillDisappearEvent,
 } from "@elgato/streamdeck";
 
-import { type KeySettings, baseName, cleanPickedPath } from "../model/settings.ts";
+import { type KeySettings, baseName, cleanPickedPath, normalisePath } from "../model/settings.ts";
 import { renderAppKey, renderPinPrompt } from "../render/key-image.ts";
 import { runtime } from "../runtime.ts";
 import { HoldTracker } from "../util/hold.ts";
+import { resolveVersionedPath } from "../util/resolve-path.ts";
 
 type PinnedAppSettings = KeySettings & {
 	/** Full path of the app's executable (or anything ShellExecute can open). */
@@ -31,6 +32,8 @@ export class PinnedAppAction extends SingletonAction<PinnedAppSettings> {
 	readonly #settings = new Map<string, PinnedAppSettings>();
 	readonly #holds = new Map<string, HoldTracker>();
 	readonly #holdProgress = new Map<string, number>();
+	/** Pinned paths already checked on disk (pinned path -> current path), so the disk is read once. */
+	readonly #resolved = new Map<string, string>();
 
 	constructor() {
 		super();
@@ -105,6 +108,9 @@ export class PinnedAppAction extends SingletonAction<PinnedAppSettings> {
 				continue;
 			}
 			const group = runtime.desktop.group(path);
+			if (this.#followUpdate(instance, settings, path, group?.appKey)) {
+				continue; // Settings changed; the next render draws the key.
+			}
 			const fallbackName = baseName(path).replace(/\.(exe|lnk)$/i, "");
 			const name = settings.label?.trim() || group?.appName || settings.name?.trim() || fallbackName;
 			runtime.setImage(
@@ -124,6 +130,40 @@ export class PinnedAppAction extends SingletonAction<PinnedAppSettings> {
 		}
 	}
 
+	/**
+	 * Keeps a pin working after the app updates itself into a new versioned folder
+	 * (for example Claude's `app-0.10.5` becoming `app-0.11.2`). If the running app's path or the
+	 * newest version on disk differs from the pinned path only by version numbers, the key's
+	 * setting is updated to the new path. Returns true when the settings were changed.
+	 */
+	#followUpdate(
+		instance: { id: string; setSettings(value: PinnedAppSettings): Promise<void> },
+		settings: PinnedAppSettings,
+		path: string,
+		runningAppKey: string | undefined,
+	): boolean {
+		let current: string | undefined;
+		if (runningAppKey && !runningAppKey.includes("|") && /[\\/]/.test(runningAppKey)) {
+			current = runningAppKey;
+		} else if (!runningAppKey) {
+			let resolved = this.#resolved.get(path);
+			if (resolved === undefined) {
+				resolved = resolveVersionedPath(path);
+				this.#resolved.set(path, resolved);
+			}
+			current = resolved;
+		}
+		if (!current || normalisePath(current) === normalisePath(path)) {
+			return false;
+		}
+		const updated: PinnedAppSettings = { ...settings, path: current };
+		this.#settings.set(instance.id, updated);
+		instance.setSettings(updated).catch(() => undefined);
+		runtime.log("Pinned app moved to a new version folder; pin updated.");
+		runtime.scheduleRender(0);
+		return true;
+	}
+
 	#tracker(actionId: string): HoldTracker {
 		let tracker = this.#holds.get(actionId);
 		if (!tracker) {
@@ -138,7 +178,7 @@ export class PinnedAppAction extends SingletonAction<PinnedAppSettings> {
 					if (group) {
 						runtime.tapApp(group);
 					} else {
-						runtime.send({ cmd: "launch", path });
+						runtime.send({ cmd: "launch", path: resolveVersionedPath(path) });
 					}
 				},
 				onHold: () => {

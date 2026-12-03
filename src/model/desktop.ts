@@ -1,5 +1,5 @@
 import type { WindowInfo } from "../helper/protocol.ts";
-import { appMatchesList, normalisePath } from "./settings.ts";
+import { appMatchesList, normalisePath, samePath } from "./settings.ts";
 
 /** All taskbar windows of one app, shown on a single key. */
 export type AppGroup = {
@@ -135,11 +135,13 @@ export class DesktopState {
 	}
 
 	/**
-	 * Finds the group for an app key (full executable path, any casing).
+	 * Finds the group for an app key (full executable path, any casing). When no path matches
+	 * exactly, a path that differs only in version numbers matches (the app was updated).
 	 */
 	group(appKey: string): AppGroup | undefined {
 		const key = normalisePath(appKey);
-		return this.groups().find((g) => g.key === key);
+		const groups = this.groups();
+		return groups.find((g) => g.key === key) ?? groups.find((g) => samePath(g.key, key));
 	}
 }
 

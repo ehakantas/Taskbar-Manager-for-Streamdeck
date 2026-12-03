@@ -138,8 +138,8 @@ export function parseAppList(value: string | undefined): string[] {
 
 /**
  * Returns true when `appKey` (a full executable path) matches any entry of `list`.
- * An entry matches either the full path or just the file name, case-insensitively.
- * File names may omit the `.exe` extension.
+ * An entry matches either the full path (ignoring version numbers, see {@link samePath})
+ * or just the file name, case-insensitively. File names may omit the `.exe` extension.
  */
 export function appMatchesList(appKey: string, list: readonly string[]): boolean {
 	if (list.length === 0) {
@@ -151,10 +151,32 @@ export function appMatchesList(appKey: string, list: readonly string[]): boolean
 	return list.some((entry) => {
 		const candidate = normalisePath(entry);
 		if (candidate.includes("\\")) {
-			return candidate === key;
+			return samePath(candidate, key);
 		}
 		return candidate === fileName || candidate === fileStem;
 	});
+}
+
+/** Version numbers such as 1.2, 0.10.5 or 2.2450.6.0 (two to four dot-separated numbers). */
+const VERSION_PATTERN = /\d+(?:\.\d+){1,3}/g;
+
+/**
+ * Normalises a path and replaces every version number in it with `*`, so that
+ * `...\AnthropicClaude\app-0.10.5\claude.exe` and `...\app-0.11.2\claude.exe` compare equal.
+ * Apps that install each update into a new versioned folder (Squirrel installers such as Claude,
+ * Discord or Slack; Microsoft Store packages) keep matching their pinned keys after updating.
+ */
+export function versionlessPath(value: string): string {
+	return normalisePath(value).replace(VERSION_PATTERN, "*");
+}
+
+/**
+ * True when two paths point at the same app: identical, or identical apart from version numbers.
+ */
+export function samePath(a: string, b: string): boolean {
+	const left = normalisePath(a);
+	const right = normalisePath(b);
+	return left === right || versionlessPath(left) === versionlessPath(right);
 }
 
 /**

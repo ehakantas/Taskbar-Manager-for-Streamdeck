@@ -21,6 +21,8 @@ The only shared setting is the **blacklist** of apps that never appear on Open A
 - Windows 10 or 11 (64-bit)
 - Stream Deck app 7.1 or later
 
+Nothing else needs to be installed. Stream Deck ships the Node.js runtime the plugin runs on, and the window helper is a single self-contained executable (NativeAOT), so .NET is not required. CI fails the build if the helper ever needs extra files.
+
 ## How it works
 
 The plugin is written in TypeScript on Elgato's [Stream Deck SDK v3](https://docs.elgato.com/streamdeck/sdk/introduction/getting-started). All window work happens in a small native helper (`TaskviewHelper.exe`, C# compiled with NativeAOT, no .NET install needed) that the plugin starts and talks to over newline-delimited JSON on stdin/stdout:
@@ -65,6 +67,7 @@ Logs are in `com.taskviewmanager.plugin.sdPlugin/logs/`.
 
 - Windows only.
 - Apps are grouped by executable, so all Chrome windows share one key (per-window mode is planned).
+- Pinned apps survive updates that install into a new versioned folder (Claude, Discord, Slack, Store apps): the pin follows the new version automatically.
 - Only windows on the current virtual desktop are shown, like the default taskbar.
 - Store apps can only be pinned with a `shell:AppsFolder\<AppID>` path and are not detected as running by Pinned App.
 - Apps running as administrator cannot be switched to or closed from a non-elevated Stream Deck (a Windows security rule).

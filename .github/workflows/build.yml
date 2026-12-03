@@ -36,6 +36,10 @@ jobs:
       - name: Build window helper (NativeAOT)
         run: npm run build:helper
 
+      - name: Smoke-test window helper
+        shell: pwsh
+        run: ./scripts/smoke-helper.ps1
+
       - name: Validate manifest
         run: npx streamdeck validate com.taskviewmanager.plugin.sdPlugin
 

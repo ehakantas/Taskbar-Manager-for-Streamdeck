@@ -95,3 +95,9 @@ test("tap on the focused multi-window app cycles through windows in stable order
 	assert.deepEqual(decideTap(group, desktop.windows, "1"), { kind: "focus", windowId: "2" });
 	assert.deepEqual(decideTap(group, desktop.windows, "3"), { kind: "focus", windowId: "1" });
 });
+
+test("a pinned path from an older version finds the updated running app", () => {
+	const desktop = new DesktopState();
+	desktop.update("0", [win("1", "C:\\Local\\AnthropicClaude\\app-0.11.2\\claude.exe")]);
+	assert.equal(desktop.group("C:\\Local\\AnthropicClaude\\app-0.10.5\\claude.exe")?.windows[0].id, "1");
+});

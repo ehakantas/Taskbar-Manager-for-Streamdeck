@@ -54,7 +54,7 @@ export type ResolvedGlobalSettings = {
  */
 export const STREAM_DECK_APPS = ["StreamDeck.exe"];
 
-export const DEFAULT_HOLD_MS = 800;
+export const DEFAULT_HOLD_MS = 1200;
 export const MIN_HOLD_MS = 300;
 export const MAX_HOLD_MS = 5000;
 

@@ -5,7 +5,7 @@
 (function () {
 	"use strict";
 
-	const DEFAULT_HOLD_MS = 800;
+	const DEFAULT_HOLD_MS = 1200;
 	const listeners = { settings: [], global: [], apps: [] };
 	const state = { socket: null, uuid: "", action: "", settings: {}, global: {}, apps: [] };
 

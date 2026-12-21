@@ -425,6 +425,25 @@ internal static unsafe partial class Native
     [LibraryImport("ole32.dll")]
     public static partial int CoInitializeEx(nint reserved, uint coInit);
 
+    public const uint CLSCTX_INPROC_SERVER = 0x1;
+    public const uint CLSCTX_LOCAL_SERVER = 0x4;
+
+    [LibraryImport("ole32.dll")]
+    public static partial int CoCreateInstance(in Guid clsid, nint outer, uint context, in Guid iid, out nint instance);
+
+    [LibraryImport("ole32.dll")]
+    public static partial int CoAllowSetForegroundWindow(nint unknown, nint reserved);
+
+    // ---- Packages (kernel32) ---------------------------------------------------------------
+
+    public const int ERROR_INSUFFICIENT_BUFFER = 122;
+
+    [LibraryImport("kernel32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial int GetPackagesByPackageFamily(string familyName, ref uint count, char** fullNames, ref uint bufferLength, char* buffer);
+
+    [LibraryImport("kernel32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial int GetPackagePathByFullName(string fullName, ref uint pathLength, char* path);
+
     // ---- Helpers ---------------------------------------------------------------------------
 
     public static string GetWindowTitle(nint hwnd)

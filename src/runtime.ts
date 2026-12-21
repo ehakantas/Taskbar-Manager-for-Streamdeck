@@ -258,6 +258,8 @@ class Runtime {
 			case "result":
 				if (!event.ok) {
 					logger.warn(`Helper command ${event.requestId} failed: ${event.message ?? "unknown error"}`);
+				} else if (event.message) {
+					logger.info(`Helper command ${event.requestId}: ${event.message}`);
 				}
 				break;
 		}

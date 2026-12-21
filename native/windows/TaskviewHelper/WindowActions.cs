@@ -78,11 +78,27 @@ internal static unsafe class WindowActions
         return Native.IsWindow(hwnd) && Native.PostMessage(hwnd, Native.WM_CLOSE, 0, 0);
     }
 
-    /// <summary>Opens a file, app or shell location (for example shell:AppsFolder\&lt;AppID&gt;).</summary>
+    /// <summary>
+    /// Opens a file, app or shell location (for example shell:AppsFolder\&lt;AppID&gt;).
+    /// Executables of Store apps are started through their package, see <see cref="PackagedApp"/>.
+    /// </summary>
     public static (bool Ok, string? Error) Launch(string path, string? args)
     {
         SendEmptyInput();
         Native.AllowSetForegroundWindow(Native.ASFW_ANY);
+        if (PackagedApp.AppUserModelId(path) is string appId)
+        {
+            int hr = PackagedApp.Activate(appId, args);
+            if (hr >= 0)
+            {
+                return (true, $"Activated {appId}");
+            }
+            nint opened = Native.ShellExecute(0, "open", $"shell:AppsFolder\\{appId}", null, null, Native.SW_SHOWNORMAL);
+            return opened > 32
+                ? (true, $"Opened {appId} through the shell (activation returned 0x{hr:X8})")
+                : (false, $"Could not start {appId}: activation returned 0x{hr:X8}, ShellExecute {opened}");
+        }
+
         string? directory = null;
         try
         {

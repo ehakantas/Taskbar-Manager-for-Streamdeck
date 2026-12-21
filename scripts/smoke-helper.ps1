@@ -40,6 +40,32 @@ try {
 	if (-not $sawIcon) { throw "No icon was returned for explorer.exe" }
 	Write-Host "icon: ok"
 
+	# Store apps: a pin that still points at an older, removed version must find the installed
+	# package, both for its icon and for launching.
+	$family = $null
+	foreach ($package in Get-AppxPackage) {
+		if ($package.IsFramework -or $package.InstallLocation -notlike "*\WindowsApps\*") { continue }
+		$app = @((Get-AppxPackageManifest $package).Package.Applications.Application) | Where-Object { $_.Executable } | Select-Object -First 1
+		if ($app) { $family = $package.PackageFamilyName; break }
+	}
+	if (-not $family) {
+		Write-Host "store app: SKIPPED (no packaged app on this machine)"
+	}
+	else {
+		$name, $publisher = $family -split "_"
+		$stale = "C:\Program Files\WindowsApps\${name}_0.0.0.1_x64__$publisher\$($app.Executable)"
+		Write-Host "store app: $family!$($app.Id), pinned as $stale"
+		$id = 2
+		foreach ($cmd in "icon", "launch") {
+			$process.StandardInput.WriteLine((@{ cmd = $cmd; path = $stale; requestId = $id } | ConvertTo-Json -Compress))
+			$process.StandardInput.Flush()
+			do { $evt = Read-Event 30000 } until ($evt.type -eq "result" -and $evt.requestId -eq $id)
+			if (-not $evt.ok) { throw "store app $cmd failed: $($evt.message)" }
+			Write-Host "store app ${cmd}: ok $($evt.message)"
+			$id++
+		}
+	}
+
 	$process.StandardInput.Close()
 	if (-not $process.WaitForExit(5000)) { throw "Helper did not exit when its input closed" }
 	Write-Host "exit: ok (code $($process.ExitCode))"

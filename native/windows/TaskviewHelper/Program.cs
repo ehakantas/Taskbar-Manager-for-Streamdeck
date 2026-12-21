@@ -295,6 +295,8 @@ internal static unsafe class Program
     {
         if (PackagedAppIcon.IsPackaged(path))
         {
+            // The pinned version may have been replaced by an update.
+            path = PackagedApp.CurrentPath(path) ?? path;
             return PackagedAppIcon.FromExecutable(path) ?? IconExtractor.FromPath(path);
         }
         return IconExtractor.FromPath(path);
